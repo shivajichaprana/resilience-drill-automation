@@ -41,7 +41,7 @@ lowercase slugs: a letter followed by up to 47 letters, digits, or hyphens.
 Each drill has `service`, `environment`, `kind`, `targets`, `duration_seconds`,
 `hypothesis`, `abort_reference`, and `rollback_reference`. Targets are a nonempty,
 unique list of explicit inventory aliases. Hypotheses contain at least ten
-non-surrounding-whitespace characters and at most 512 characters total.
+characters after trimming surrounding whitespace and at most 512 characters total.
 
 Supported kinds are `latency`, `dependency_unavailable`, and
 `instance_unavailable`. Both inventory and drill environments are restricted to
@@ -85,6 +85,61 @@ its own execution authorization. An accepted plan neither authorizes nor perform
 a drill, and it does not prove that a hypothesis, abort condition, or recovery
 procedure works. This repository currently provides no such execution system.
 
+## Fault templates and snapshot stop decisions
+
+[Experiment templates](experiments.tf) bind each drill to exactly one
+`fault_parameters` entry. Latency definitions require integer `latency_ms` from 1
+to 500, dependency-unavailable definitions require integer `failure_percentage`
+from 1 to 10, and instance-unavailable definitions use an empty parameter object.
+Unused optional fields must be null. Unknown parameter entries, missing entries,
+and parameters for the wrong kind reject the plan. Scope, target aliases, and
+duration are inherited from the validated catalog.
+
+Every `abort_reference` must resolve to a same-service, same-environment policy
+in `stop_conditions`. Policies contain `service`, `environment`, and these limits:
+
+| Policy field | Required range | Stop decision |
+| --- | --- | --- |
+| `max_error_rate_percent` | Greater than 0, at most 5 | Error rate at or above the limit |
+| `max_p95_latency_ms` | Integer 1–2000 | p95 latency at or above the limit |
+| `max_unavailable_targets` | Integer 1–3 | Unavailable count at or above the limit |
+| `max_observation_age_seconds` | Integer 1–60 | Observation older than the limit |
+
+The nonproduction example omits telemetry and evaluation time deliberately, so
+its templates default to `stop_required = true`. To evaluate a synthetic healthy
+snapshot as well:
+
+```sh
+terraform plan -refresh=false \
+  -var-file=drills/nonproduction.tfvars.json \
+  -var-file=drills/healthy-observations.tfvars.json
+```
+
+`observations` is a map keyed by drill ID. Each snapshot contains `service`,
+`environment`, `observed_at`, `started_at`, `error_rate_percent`, `p95_latency_ms`,
+`unavailable_targets`, `monitor_healthy`, and `operator_stop`. Metrics are
+nonnegative, error rate is at most 100, and unavailable count is an integer.
+Monitor and operator states must be explicit booleans. Times require RFC3339
+with a known explicit offset; unknown `-00:00` offsets are rejected. Set
+`evaluation_time` explicitly for reproducible decisions.
+
+`experiment_templates` retains the fault parameters, explicit targets, duration,
+rollback reference, policy, and snapshot used for each decision. Its
+`stop_evaluation` reports every active reason in sorted order. Any reason requires
+stopping: missing time or observation, wrong observation scope, unhealthy monitor,
+operator stop, future or stale observation, a future start, an observation before
+the start, a reached metric limit, or a reached duration deadline. Freshness
+includes the oldest allowed instant; stopping begins at the duration deadline.
+Invalid policies or malformed snapshots reject the plan rather than yielding a
+healthy result. Consume only a successfully generated plan.
+
+These are stateless local evaluations. A healthy snapshot does not enable
+execution, authorize a fault, prove monitor wiring, or clear a previously latched
+stop. A future executor would need to sample continuously, persist stop state,
+enforce deadlines, stop injection, and coordinate a reviewed recovery procedure.
+This repository currently evaluates supplied snapshots and emits declarations;
+it does not implement a live safety loop or invoke the rollback reference.
+
 ## Development
 
 Use Python 3.10 or newer for the test harness. The tools are pinned in
@@ -103,8 +158,9 @@ python -m mypy --strict tests
 
 Tests plan in disposable local directories. They check the empty default,
 synthetic definitions, production and cross-scope rejection, independent count/
-percentage/duration limits, fixed ceilings, serial requests, and resource-free
-output. CI runs Python 3.10 and 3.13, with a final
+percentage/duration limits, fixed ceilings, serial requests, fault parameter
+bounds, policy binding, missing/unhealthy/stale telemetry, exact stop thresholds
+and deadlines, timezone handling, and resource-free output. CI runs Python 3.10 and 3.13, with a final
 `ci-complete` check requiring the validation matrix to succeed. No cloud account
 or Terraform apply is needed.
 
