@@ -1,0 +1,22 @@
+{
+  "id": "example-latency-hypothesis",
+  "service": "example-api",
+  "environment": "sandbox",
+  "baseline": {
+    "start": "2026-01-02T10:00:00Z",
+    "end": "2026-01-02T10:01:00Z"
+  },
+  "experiment": {
+    "start": "2026-01-02T10:01:00Z",
+    "end": "2026-01-02T10:02:00Z"
+  },
+  "min_samples": 3,
+  "max_gap_seconds": 10,
+  "limits": {
+    "max_error_rate_percent": 1,
+    "max_p95_latency_ms": 500,
+    "max_unavailable_targets": 0,
+    "max_error_rate_increase_points": 0.2,
+    "max_latency_increase_ms": 100
+  }
+}

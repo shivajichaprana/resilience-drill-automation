@@ -1,0 +1,122 @@
+[
+  {
+    "id": "baseline-0",
+    "service": "example-api",
+    "environment": "sandbox",
+    "observed_at": "2026-01-02T10:00:00+00:00",
+    "error_rate_percent": 0.1,
+    "p95_latency_ms": 100,
+    "unavailable_targets": 0,
+    "monitor_healthy": true
+  },
+  {
+    "id": "baseline-1",
+    "service": "example-api",
+    "environment": "sandbox",
+    "observed_at": "2026-01-02T10:00:10+00:00",
+    "error_rate_percent": 0.1,
+    "p95_latency_ms": 100,
+    "unavailable_targets": 0,
+    "monitor_healthy": true
+  },
+  {
+    "id": "baseline-2",
+    "service": "example-api",
+    "environment": "sandbox",
+    "observed_at": "2026-01-02T10:00:20+00:00",
+    "error_rate_percent": 0.1,
+    "p95_latency_ms": 100,
+    "unavailable_targets": 0,
+    "monitor_healthy": true
+  },
+  {
+    "id": "baseline-3",
+    "service": "example-api",
+    "environment": "sandbox",
+    "observed_at": "2026-01-02T10:00:30+00:00",
+    "error_rate_percent": 0.1,
+    "p95_latency_ms": 100,
+    "unavailable_targets": 0,
+    "monitor_healthy": true
+  },
+  {
+    "id": "baseline-4",
+    "service": "example-api",
+    "environment": "sandbox",
+    "observed_at": "2026-01-02T10:00:40+00:00",
+    "error_rate_percent": 0.1,
+    "p95_latency_ms": 100,
+    "unavailable_targets": 0,
+    "monitor_healthy": true
+  },
+  {
+    "id": "baseline-5",
+    "service": "example-api",
+    "environment": "sandbox",
+    "observed_at": "2026-01-02T10:00:50+00:00",
+    "error_rate_percent": 0.1,
+    "p95_latency_ms": 100,
+    "unavailable_targets": 0,
+    "monitor_healthy": true
+  },
+  {
+    "id": "experiment-0",
+    "service": "example-api",
+    "environment": "sandbox",
+    "observed_at": "2026-01-02T10:01:00+00:00",
+    "error_rate_percent": 0.2,
+    "p95_latency_ms": 150,
+    "unavailable_targets": 0,
+    "monitor_healthy": true
+  },
+  {
+    "id": "experiment-1",
+    "service": "example-api",
+    "environment": "sandbox",
+    "observed_at": "2026-01-02T10:01:10+00:00",
+    "error_rate_percent": 0.2,
+    "p95_latency_ms": 150,
+    "unavailable_targets": 0,
+    "monitor_healthy": true
+  },
+  {
+    "id": "experiment-2",
+    "service": "example-api",
+    "environment": "sandbox",
+    "observed_at": "2026-01-02T10:01:20+00:00",
+    "error_rate_percent": 0.2,
+    "p95_latency_ms": 150,
+    "unavailable_targets": 0,
+    "monitor_healthy": true
+  },
+  {
+    "id": "experiment-3",
+    "service": "example-api",
+    "environment": "sandbox",
+    "observed_at": "2026-01-02T10:01:30+00:00",
+    "error_rate_percent": 0.2,
+    "p95_latency_ms": 150,
+    "unavailable_targets": 0,
+    "monitor_healthy": true
+  },
+  {
+    "id": "experiment-4",
+    "service": "example-api",
+    "environment": "sandbox",
+    "observed_at": "2026-01-02T10:01:40+00:00",
+    "error_rate_percent": 0.2,
+    "p95_latency_ms": 150,
+    "unavailable_targets": 0,
+    "monitor_healthy": true
+  },
+  {
+    "id": "experiment-5",
+    "service": "example-api",
+    "environment": "sandbox",
+    "observed_at": "2026-01-02T10:01:50+00:00",
+    "error_rate_percent": 0.2,
+    "p95_latency_ms": 150,
+    "unavailable_targets": 0,
+    "monitor_healthy": true
+  }
+]
