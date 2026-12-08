@@ -1,0 +1,16 @@
+{
+  "drill_id": "sandbox-latency",
+  "service": "example-api",
+  "environment": "sandbox",
+  "targets": [
+    "sandbox-api-1"
+  ],
+  "source_region": "primary",
+  "recovery_region": "secondary",
+  "duration_seconds": 60,
+  "recovery_timeout_seconds": 60,
+  "rollback_timeout_seconds": 30,
+  "rollback_reference": "example-restore-latency",
+  "mode": "simulation_only",
+  "execution_enabled": false
+}

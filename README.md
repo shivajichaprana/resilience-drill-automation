@@ -220,6 +220,85 @@ authorize execution, establish that an injection happened, or judge recovery.
 Review source completeness, clock accuracy, policy choice, and incident context
 before interpreting a supported result.
 
+## Model a cross-region recovery exercise
+
+The [recovery orchestrator](recovery/orchestrate.py) is a deterministic offline
+simulation using only local JSON and the standard library. Region values are
+aliases, such as `primary` and `secondary`. No cloud SDK, command runner, network
+client, credentials, timer, scheduler, or infrastructure action is connected.
+
+```sh
+python3 -m recovery.orchestrate \
+  --plan drills/recovery-plan.json \
+  --scenario drills/recovery-scenario.json
+
+terraform plan -refresh=false \
+  -var-file=drills/nonproduction.tfvars.json \
+  -var-file=drills/recovery.tfvars.json
+```
+
+The Python example models preflight, failover, recovery verification, rollback,
+and rollback verification. Rollback is required after every modeled failover
+attempt, including a successful exercise. A failed, stopped, timed-out, or missing
+failover/recovery result skips subsequent recovery steps and goes to cleanup.
+A failed or missing preflight blocks the exercise before failover. A successful
+cleanup cannot turn an aborted recovery into a successful exercise, and a
+successful recovery cannot hide unverified cleanup.
+
+The plan contains exactly `drill_id`, `service`, `environment`, `targets`,
+`source_region`, `recovery_region`, `duration_seconds`, `recovery_timeout_seconds`,
+`rollback_timeout_seconds`, `rollback_reference`, `mode`, and `execution_enabled`.
+IDs, targets, region aliases, and references use the catalog's canonical slugs;
+regions must differ, environments must be sandbox or staging, and targets must
+be one to three unique explicit aliases. `mode` must be `simulation_only`, and
+`execution_enabled` must be the boolean `false`. The recovery budget is a positive
+integer no greater than the drill duration (at most 300 seconds). Rollback has an
+independent positive integer budget of at most 300 seconds, so an exhausted
+recovery budget does not suppress cleanup.
+
+The scenario is an object with optional keys `preflight`, `failover`,
+`verify_recovery`, `rollback`, and `verify_rollback`. Each provided checkpoint has
+exactly `outcome` (`success` or `failure`), `duration_seconds` (integer 0–3600), and
+`operator_stop` (boolean). Missing results become `unknown`, never success.
+Malformed inputs, duplicate JSON keys, and unknown fields are rejected, including
+in unused branches. The simulator validates every provided outcome before
+modeling the fixed serial order; it does not execute callbacks from input.
+
+Recovery time accumulates through preflight, failover, and verification. Rollback
+time accumulates independently through restoration and its verification. Reaching
+either budget exactly is a timeout, even if the supplied outcome says success;
+modeled time is capped at that deadline. A stop signal prevents success and cannot
+be cleared by later scenario steps. No time actually elapses in the simulator.
+Reports retain each modeled checkpoint and unused scenario steps for review.
+
+| Status | Meaning in the model | CLI exit |
+| --- | --- | --- |
+| `recovered_and_restored` | Both recovery and subsequent restoration verified | 0 |
+| `aborted_and_restored` | Recovery did not verify; cleanup verified | 1 |
+| `rollback_unverified` | A possible failover lacks verified cleanup | 1 |
+| `blocked` | Preflight did not succeed; no failover modeled | 1 |
+
+Invalid input or unreadable files exit 2 with an error on stderr and no report.
+All reports retain `execution_enabled = false`; only a complete modeled success
+clears `manual_review_required`. These outcomes are synthetic, not evidence that
+any service recovered, any backup is usable, or any live rollback completed.
+The scenario's preflight success is an input assumption, not operational admission.
+The simulator does not consume hypothesis reports or stop snapshots as authority.
+It has no durable journal, idempotency guarantee, live deadline enforcement,
+concurrency lock, or restart procedure for real operations.
+
+[The Terraform schedule](schedule.tf) accepts optional `recovery_schedules` keyed
+by existing drill IDs, with the two region aliases and two time budgets. It binds
+scope, targets, duration, and rollback reference from the existing validated
+catalog. Invalid proposals fail even when unrequested. Each definition in the
+`recovery_schedule` output has the Python plan schema; the synthetic
+`recovery-plan.json` mirrors that output. The requested-ID list contains only
+requested drills that have a recovery proposal. All proposals remain disabled,
+and serial selection does not install a scheduled job. A standalone Python plan
+validates its own shape but does not revalidate inventory membership, population
+percentage, fault parameters, or stop policies; review it against a successfully
+generated full Terraform plan before using it even as a simulation input.
+
 ## Development
 
 Use Python 3.10 or newer for the test harness. The tools are pinned in
@@ -233,7 +312,7 @@ terraform fmt -check -recursive
 python -m pytest -q --strict-config --strict-markers
 python -m ruff check .
 python -m ruff format --check .
-python -m mypy --strict verify tests
+python -m mypy --strict verify recovery tests
 ```
 
 Tests plan in disposable local directories. They check the empty default,
@@ -241,7 +320,8 @@ synthetic definitions, production and cross-scope rejection, independent count/
 percentage/duration limits, fixed ceilings, serial requests, fault parameter
 bounds, policy binding, missing/unhealthy/stale telemetry, exact stop thresholds
 and deadlines, timezone handling, hypothesis evidence coverage, decimal limits,
-CLI outcomes, and resource-free output. CI runs Python 3.10 and 3.13, with a final
+CLI outcomes, recovery and rollback deadlines, mandatory cleanup, missing outcomes,
+and resource-free output. CI runs Python 3.10 and 3.13, with a final
 `ci-complete` check requiring the validation matrix to succeed. No cloud account
 or Terraform apply is needed.
 

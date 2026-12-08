@@ -1,0 +1,27 @@
+{
+  "preflight": {
+    "outcome": "success",
+    "duration_seconds": 5,
+    "operator_stop": false
+  },
+  "failover": {
+    "outcome": "success",
+    "duration_seconds": 5,
+    "operator_stop": false
+  },
+  "verify_recovery": {
+    "outcome": "success",
+    "duration_seconds": 5,
+    "operator_stop": false
+  },
+  "rollback": {
+    "outcome": "success",
+    "duration_seconds": 5,
+    "operator_stop": false
+  },
+  "verify_rollback": {
+    "outcome": "success",
+    "duration_seconds": 5,
+    "operator_stop": false
+  }
+}
