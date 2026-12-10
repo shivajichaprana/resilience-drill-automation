@@ -32,6 +32,38 @@ The two Python examples independently return `supported` and
 results do not clear Terraform stop decisions or prove any infrastructure changed.
 With no variable files, Terraform declares an empty catalog and requests nothing.
 
+## Local command shortcuts
+
+With Make installed, these [Makefile](Makefile) targets use the same fixed
+synthetic fixtures as the commands above. Run from the repository root:
+
+```sh
+make                 # Show help; does not run an exercise
+make plan-drill      # Plan declarations; missing telemetry requires stop
+make plan-healthy    # Plan using the explicit synthetic healthy snapshot
+make run-drill       # Model recovery and rollback only
+make verify          # Evaluate supplied metric windows only
+make check           # Validate, test, lint, check format/types, and run both Python examples
+```
+
+`run-drill` runs the local recovery model, with no connected executor. `verify`
+and `run-drill` print JSON to stdout and preserve CLI failure via Make's nonzero
+exit status; Make may translate a CLI failure to its own exit code 2. Use the
+Python CLIs directly when distinguishing report exit 1 from invalid-input exit 2.
+No target installs dependencies, applies Terraform, publishes, or removes files.
+Terraform targets may initialize local metadata but do not save plan/state files.
+
+Use `PYTHON` or `TERRAFORM` to select an executable path, including a virtual
+environment interpreter; do not put extra command-line options in these values:
+
+```sh
+make check PYTHON="$(pwd)/.venv/bin/python"
+```
+
+Activate/install the development environment below before `make check`.
+Standalone Python examples require no third-party packages. For custom input
+files, use the documented Python/Terraform commands explicitly.
+
 ## Find the right guide
 
 - [Catalog and evidence reference](docs/drill-catalog.md): included drills,
